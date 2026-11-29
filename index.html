@@ -129,6 +129,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,.card:focus-visibl
 .rrow .v{overflow-wrap:anywhere}
 .rrow small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .rrow .mini{display:block;width:70px;height:5px;margin-left:auto;margin-top:3px}
+.pinfo{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);min-height:18px;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.pinfo b{color:var(--ink)}
+.dl .btn.ghost{padding:11px 14px}
 .variant{margin:4px 0 0;font:600 17px var(--display);letter-spacing:.03em;text-transform:uppercase;color:var(--accent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-items:start;gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--lv,var(--line));border-radius:8px;padding:12px 14px 12px 12px;display:grid;grid-template-columns:1fr 84px;gap:4px 10px;cursor:pointer;text-align:left;color:inherit;font:inherit}
@@ -237,6 +240,14 @@ function lvOf(r){const l=r.level||"";if(!l)return null;
 const fmt=n=>n==null?"–":Math.round(n).toLocaleString("el-GR");
 let EV={},R=[],st={dirt:0,sf:new Set(),g:"",lv:new Set(),q:"",km:600,mtn:false,loop:false,org:"",sort:"region"};
 const count=(path,title)=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path,title,event:true})}catch(e){}};
+function makeP(line,w,h,pad){
+  const pts=line.flat();const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);
+  const mid=(Math.min(...la)+Math.max(...la))/2,k=Math.cos(mid*Math.PI/180);
+  const x0=Math.min(...lo)*k,x1=Math.max(...lo)*k,y0=Math.min(...la),y1=Math.max(...la);
+  const s=Math.min((w-2*pad)/((x1-x0)||1e-6),(h-2*pad)/((y1-y0)||1e-6));
+  const ox=(w-(x1-x0)*s)/2,oy=(h-(y1-y0)*s)/2;
+  return p=>[(ox+(p[1]*k-x0)*s),(h-oy-(p[0]-y0)*s)];
+}
 function shape(line,w,h,pad,stroke){
   let pts=line.flat();if(!pts.length)return"";
   let la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);
@@ -261,10 +272,14 @@ function profile(pr){
   const xstep=xm>300?100:xm>120?50:xm>50?20:10;
   for(let x=0;x<=xm;x+=xstep)g+=`<text x="${X(x)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${x}${x===0?"":""}</text>`;
   const line=pr.map(p=>X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)).join("L");
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Υψομετρικό προφίλ">${g}
+  PROF={X,Y,L,W,Rr,xm,pr,H,B,T};
+  return `<svg id="profsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Υψομετρικό προφίλ. Πέρασε το δάχτυλο ή το ποντίκι για να δεις το σημείο στον χάρτη.">${g}
   <path d="M${X(0)},${Y(y0)}L${line}L${X(xm)},${Y(y0)}Z" fill="var(--accent)" opacity=".18"/>
   <path d="M${line}" fill="none" stroke="var(--accent)" stroke-width="2"/>
-  <text x="${W-Rr}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--muted)">km</text></svg>`;
+  <text x="${W-Rr}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--muted)">km</text>
+  <line id="phl" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="var(--ink)" stroke-width="1" opacity="0"/>
+  <circle id="phc" r="4.5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2" opacity="0"/>
+  <rect x="${L}" y="0" width="${W-L-Rr}" height="${H}" fill="transparent" style="cursor:crosshair;touch-action:none" id="phit"/></svg>`;
 }
 const SCAT={paved:"Άσφαλτος",mixed:"Χώμα & άσφαλτος",unpaved:"Χώμα"};
 const sbar=sf=>sf?`<div class="sbar" role="img" aria-label="Άσφαλτος ${sf.p}%, χώμα ${sf.u}%, άγνωστο ${sf.q}%"><i class="p" style="width:${sf.p}%"></i><i class="u" style="width:${sf.u}%"></i></div>`:"";
@@ -318,9 +333,9 @@ function initMap(){
   M={map,lineLayer,cluster,fit:()=>map.fitBounds(GR,{padding:[10,10]}),setHl:id=>{const old=hlId;hlId=id;if(old)style(old,false);if(id)style(id,true);}};
 }
 let sLayer=null;
-function surfOverlay(id){
+function surfOverlay(id,sline){
   if(!M)return;if(sLayer){M.map.removeLayer(sLayer);sLayer=null;}
-  const r=R.find(x=>x.id===id);if(!r||!r.sline)return;
+  if(!id||!sline)return;const r={sline};
   const css=getComputedStyle(document.documentElement),col={P:css.getPropertyValue("--paved").trim(),U:css.getPropertyValue("--dirt").trim(),"?":css.getPropertyValue("--unk").trim()};
   sLayer=L.layerGroup(r.sline.map(([c,ps])=>L.polyline(ps,{color:col[c],weight:5,opacity:.95,interactive:false}))).addTo(M.map);
 }
@@ -373,24 +388,28 @@ function alts(r){
     <span>${esc(x.variant||"")}${x.surf?`<br><small>Χώμα ${x.surf.u}% · Άσφαλτος ${x.surf.p}%</small>`:""}${x.id===r.id?" <small>(αυτή)</small>":""}</span>
     <small>${fmt(x.km)} km${x.gain?` · ${fmt(x.gain)} m ↑`:""}</small></button>`).join("")}</div></div>`;
 }
-function open(id){
-  const r=R.find(x=>x.id===id);if(!r)return;const lv=r._lv;
+let PROF=null,hoverMk=null,DCACHE={};
+async function detail(id){if(!DCACHE[id]){const res=await fetch("d/"+id+".json");DCACHE[id]=await res.json();}return DCACHE[id];}
+const canShareFiles=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(["x"],"a.gpx",{type:"application/gpx+xml"})]}))}catch(e){return false}})();
+async function open(id){
+  const base=R.find(x=>x.id===id);if(!base)return;
+  let D={};try{D=await detail(id)}catch(e){}
+  const r={...base,...D,prof:D.prof||[]};const lv=r._lv;
   $("#sheetIn").innerHTML=`<button class="close" id="cl">Κλείσιμο ✕</button>
   <div><h2 id="dt">${esc(EV[r.event]?EV[r.event].title:r.title)}</h2>${r.variant?`<p class="variant">${esc(r.variant)}</p>`:""}<p class="sub">${esc(r.region)}${r.region===r.group?"":" · "+esc(r.group)}</p></div>
   <div class="kv"><div><b>${fmt(r.km)}</b><span>χιλιόμετρα</span></div><div><b>${fmt(r.gain)}</b><span>ανάβαση m</span></div><div><b>${fmt(r.emax)}</b><span>μέγ. υψόμετρο m</span></div></div>
-  <div class="dl"><a class="btn" id="dlb" href="gpx/${r.id}.gpx" download="${esc(r.file)}">Λήψη GPX</a><a class="btn ghost" href="https://www.google.com/maps?q=${r.start[0]},${r.start[1]}" target="_blank" rel="noopener">Αφετηρία στο Maps</a></div>
+  <div class="dl"><a class="btn" id="dlb" href="gpx/${r.id}.gpx" download="${esc(r.file)}">Λήψη GPX</a>${canShareFiles?`<button class="btn ghost" id="appb">Άνοιγμα σε εφαρμογή</button>`:""}<button class="btn ghost" id="shb">Κοινοποίηση</button><a class="btn ghost" href="https://www.google.com/maps?q=${r.start[0]},${r.start[1]}" target="_blank" rel="noopener">Αφετηρία στο Maps</a></div>
   <div class="msg" id="dmsg">${esc(r.file)} · ${(r.size/1048576).toFixed(1)} MB</div>
   ${r.surf?`<div><h4>Οδόστρωμα${r.surf.cat?" · "+SCAT[r.surf.cat]:""}</h4>${sbar(r.surf)}${slegend(r.surf)}</div>`:""}
   ${alts(r)}
-  <div><h4>Χάραξη${r.sline?" ανά οδόστρωμα":""}</h4><div class="map"><svg viewBox="0 0 500 340" role="img" aria-label="Σχήμα διαδρομής${r.sline?", γκρι η άσφαλτος, καφέ το χώμα":""}, πράσινο η αφετηρία, κόκκινο ο τερματισμός">${r.sline?sshape(r.sline,r.line,500,340,18,2.6):shape(r.line,500,340,18,2.2)}</svg></div></div>
-  ${r.prof.length?`<div><h4>Υψομετρικό προφίλ</h4><div class="prof">${profile(r.prof)}</div></div>`:`<p class="msg">Το αρχείο δεν έχει υψομετρικά δεδομένα.</p>`}
+  <div><h4>Χάραξη${r.sline?" ανά οδόστρωμα":""}</h4><div class="map"><svg id="shapesvg" viewBox="0 0 500 340" role="img" aria-label="Σχήμα διαδρομής${r.sline?", γκρι η άσφαλτος, καφέ το χώμα":""}, πράσινο η αφετηρία, κόκκινο ο τερματισμός">${r.sline?sshape(r.sline,r.line,500,340,18,2.6):shape(r.line,500,340,18,2.2)}</svg></div></div>
+  ${r.prof.length?`<div><h4>Υψομετρικό προφίλ</h4><div class="pinfo" id="pinfo"><span>Πέρασε το δάχτυλο πάνω από το προφίλ</span><span></span></div><div class="prof">${profile(r.prof)}</div></div>`:`<p class="msg">Το αρχείο δεν έχει υψομετρικά δεδομένα.</p>`}
   <dl>
     <dt>Επίπεδο</dt><dd>${lv?`<span class="pill lv" style="--lv:var(--${lv[1]})">${esc(r.level)}</span> ${esc(lv[0])}`:"Δεν αναφέρεται"}</dd>
     ${r.day?`<dt>Ημέρα</dt><dd>${esc(r.day)}</dd>`:""}
     <dt>Τύπος</dt><dd>${esc(r.loop)}</dd>
     ${r.org?`<dt>Διοργάνωση</dt><dd>${esc(r.org)}</dd>`:""}
     ${r.year?`<dt>Έτος</dt><dd>${r.year}</dd>`:""}
-    ${r.folder?`<dt>Event</dt><dd>${esc(r.folder)}</dd>`:""}
     <dt>Waypoints</dt><dd>${r.wpts}</dd>
     <dt>Αφετηρία</dt><dd>${r.start[0]}, ${r.start[1]}</dd>
   </dl>`;
@@ -398,10 +417,31 @@ function open(id){
   $("#cl").onclick=close;
   $("#dlb").onclick=()=>count("download/"+r.id,r.title);
   document.querySelectorAll("#sheetIn .alt[data-alt]").forEach(b=>b.onclick=()=>{open(b.dataset.alt);$("#sheet").scrollTop=0;});
-  M&&M.setHl(r.id);surfOverlay(r.id);
+  M&&M.setHl(r.id);surfOverlay(r.id,r.sline);
+  // share link (7)
+  $("#shb").onclick=async()=>{const url=location.origin+location.pathname+"#"+r.id,m=$("#dmsg");count("share/"+r.id,r.title);
+    try{if(navigator.share){await navigator.share({title:r.title,text:r.title+" · "+fmt(r.km)+" km",url});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+    try{await navigator.clipboard.writeText(url);m.textContent="Ο σύνδεσμος αντιγράφηκε: "+url;}catch(e){m.textContent="Σύνδεσμος: "+url;}};
+  // open in app (6): share the GPX file itself, so the phone offers OsmAnd, Locus, Garmin etc.
+  const ab=$("#appb");if(ab)ab.onclick=async()=>{const m=$("#dmsg");ab.disabled=true;count("app/"+r.id,r.title);
+    try{const blob=await (await fetch("gpx/"+r.id+".gpx")).blob();const f=new File([blob],r.file,{type:"application/gpx+xml"});await navigator.share({files:[f],title:r.title});}
+    catch(e){if(!(e&&e.name==="AbortError"))m.textContent="Δεν άνοιξε. Κατέβασε το GPX και άνοιξέ το από τις Λήψεις.";}
+    finally{ab.disabled=false}};
+  // interactive profile (5)
+  const hit=$("#phit");
+  if(hit&&r.profc){const svg=$("#profsvg"),P=PROF,shp=$("#shapesvg"),SP=makeP(r.line,500,340,18);
+    let dot=shp.querySelector("#sdot");if(!dot){dot=document.createElementNS("http://www.w3.org/2000/svg","circle");dot.id="sdot";dot.setAttribute("r","7");dot.setAttribute("fill","var(--accent)");dot.setAttribute("stroke","#fff");dot.setAttribute("stroke-width","2.5");dot.style.opacity=0;shp.appendChild(dot);}
+    const show=ev=>{const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const x=pt.matrixTransform(svg.getScreenCTM().inverse()).x;
+      const km=Math.max(0,Math.min(P.xm,(x-P.L)/(P.W-P.L-P.Rr)*P.xm));let i=0,b=1e9;P.pr.forEach((q,j)=>{const d=Math.abs(q[0]-km);if(d<b){b=d;i=j}});
+      const q=P.pr[i],c=r.profc[i],X=P.X(q[0]),Y=P.Y(q[1]);
+      $("#phl").setAttribute("x1",X);$("#phl").setAttribute("x2",X);$("#phl").setAttribute("opacity",.5);$("#phc").setAttribute("cx",X);$("#phc").setAttribute("cy",Y);$("#phc").setAttribute("opacity",1);
+      $("#pinfo").innerHTML=`<span>Χιλιόμετρο <b>${q[0].toLocaleString("el-GR",{maximumFractionDigits:1})}</b> από ${fmt(P.xm)}</span><span>Υψόμετρο <b>${fmt(q[1])} m</b></span>`;
+      const s=SP(c);dot.setAttribute("cx",s[0]);dot.setAttribute("cy",s[1]);dot.style.opacity=1;
+      if(M){if(!hoverMk)hoverMk=L.circleMarker(c,{radius:8,color:"#fff",weight:3,fillColor:"#1f6f63",fillOpacity:1,interactive:false}).addTo(M.map);else hoverMk.setLatLng(c).addTo(M.map);}};
+    hit.addEventListener("pointermove",show);hit.addEventListener("pointerdown",e=>{hit.setPointerCapture(e.pointerId);show(e);});}
   try{history.replaceState(null,"","#"+r.id)}catch(e){}
 }
-function close(){surfOverlay(null);$("#sheet").classList.remove("open");$("#scrim").classList.remove("open");try{history.replaceState(null,"",location.pathname)}catch(e){}}
+function close(){surfOverlay(null);if(hoverMk){hoverMk.remove();}$("#sheet").classList.remove("open");$("#scrim").classList.remove("open");try{history.replaceState(null,"",location.pathname)}catch(e){}}
 document.addEventListener("click",e=>{
   const t=e.target.closest(".tab");if(t){st.g=t.dataset.g;render();if(M){st.g?zoomTo(filtered()):M.fit();}return;}
   const sfc=e.target.closest(".chip.sf");if(sfc){const k=sfc.dataset.s;st.sf.has(k)?st.sf.delete(k):st.sf.add(k);sfc.setAttribute("aria-pressed",st.sf.has(k));render();return;}
