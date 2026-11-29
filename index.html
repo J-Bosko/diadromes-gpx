@@ -390,7 +390,7 @@ function alts(r){
 }
 let PROF=null,hoverMk=null,DCACHE={};
 async function detail(id){if(!DCACHE[id]){const res=await fetch("d/"+id+".json");DCACHE[id]=await res.json();}return DCACHE[id];}
-const canShareFiles=(()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File(["x"],"a.gpx",{type:"application/gpx+xml"})]}))}catch(e){return false}})();
+const UA=navigator.userAgent||"",isAndroid=/Android/i.test(UA),isIOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),isTouch=isAndroid||isIOS;
 async function open(id){
   const base=R.find(x=>x.id===id);if(!base)return;
   let D={};try{D=await detail(id)}catch(e){}
@@ -398,8 +398,8 @@ async function open(id){
   $("#sheetIn").innerHTML=`<button class="close" id="cl">Κλείσιμο ✕</button>
   <div><h2 id="dt">${esc(EV[r.event]?EV[r.event].title:r.title)}</h2>${r.variant?`<p class="variant">${esc(r.variant)}</p>`:""}<p class="sub">${esc(r.region)}${r.region===r.group?"":" · "+esc(r.group)}</p></div>
   <div class="kv"><div><b>${fmt(r.km)}</b><span>χιλιόμετρα</span></div><div><b>${fmt(r.gain)}</b><span>ανάβαση m</span></div><div><b>${fmt(r.emax)}</b><span>μέγ. υψόμετρο m</span></div></div>
-  <div class="dl"><a class="btn" id="dlb" href="gpx/${r.id}.gpx" download="${esc(r.file)}">Λήψη GPX</a>${canShareFiles?`<button class="btn ghost" id="appb">Άνοιγμα σε εφαρμογή</button>`:""}<button class="btn ghost" id="shb">Κοινοποίηση</button><a class="btn ghost" href="https://www.google.com/maps?q=${r.start[0]},${r.start[1]}" target="_blank" rel="noopener">Αφετηρία στο Maps</a></div>
-  <div class="msg" id="dmsg">${esc(r.file)} · ${(r.size/1048576).toFixed(1)} MB</div>
+  <div class="dl"><a class="btn" id="dlb" href="gpx/${r.id}.gpx" download="${esc(r.file)}">Λήψη GPX</a>${isAndroid?`<a class="btn ghost" id="appb" href="intent://${location.host}${location.pathname.replace(/[^/]*$/,"")}gpx/${r.id}.gpx#Intent;scheme=https;action=android.intent.action.VIEW;type=application/gpx+xml;S.browser_fallback_url=${encodeURIComponent(location.origin+location.pathname.replace(/[^/]*$/,"")+"gpx/"+r.id+".gpx")};end">Άνοιγμα σε εφαρμογή</a>`:""}<button class="btn ghost" id="shb">Κοινοποίηση</button><a class="btn ghost" href="https://www.google.com/maps?q=${r.start[0]},${r.start[1]}" target="_blank" rel="noopener">Αφετηρία στο Maps</a></div>
+  <div class="msg" id="dmsg">${esc(r.file)} · ${(r.size/1048576).toFixed(1)} MB</div>${isIOS?`<p class="msg">Στο iPhone: μετά τη λήψη άνοιξε το αρχείο από τα <b>Αρχεία → Λήψεις</b>, πάτα <b>Κοινοποίηση</b> και διάλεξε OsmAnd, Garmin, Gaia κ.λπ.</p>`:isAndroid?`<p class="msg">Το «Άνοιγμα σε εφαρμογή» σού δείχνει τις εφαρμογές που ανοίγουν GPX (OsmAnd, Locus κ.λπ.). Αν δεν βγει καμία, το αρχείο απλώς κατεβαίνει και το ανοίγεις από τις Λήψεις.</p>`:""}
   ${r.surf?`<div><h4>Οδόστρωμα${r.surf.cat?" · "+SCAT[r.surf.cat]:""}</h4>${sbar(r.surf)}${slegend(r.surf)}</div>`:""}
   ${alts(r)}
   <div><h4>Χάραξη${r.sline?" ανά οδόστρωμα":""}</h4><div class="map"><svg id="shapesvg" viewBox="0 0 500 340" role="img" aria-label="Σχήμα διαδρομής${r.sline?", γκρι η άσφαλτος, καφέ το χώμα":""}, πράσινο η αφετηρία, κόκκινο ο τερματισμός">${r.sline?sshape(r.sline,r.line,500,340,18,2.6):shape(r.line,500,340,18,2.2)}</svg></div></div>
@@ -420,13 +420,10 @@ async function open(id){
   M&&M.setHl(r.id);surfOverlay(r.id,r.sline);
   // share link (7)
   $("#shb").onclick=async()=>{const url=location.origin+location.pathname+"#"+r.id,m=$("#dmsg");count("share/"+r.id,r.title);
-    try{if(navigator.share){await navigator.share({title:r.title,text:r.title+" · "+fmt(r.km)+" km",url});return;}}catch(e){if(e&&e.name==="AbortError")return;}
-    try{await navigator.clipboard.writeText(url);m.textContent="Ο σύνδεσμος αντιγράφηκε: "+url;}catch(e){m.textContent="Σύνδεσμος: "+url;}};
+    try{if(isTouch&&navigator.share){await navigator.share({title:r.title,text:r.title+" · "+fmt(r.km)+" km",url});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+    try{await navigator.clipboard.writeText(url);m.innerHTML="<b>Ο σύνδεσμος αντιγράφηκε.</b> Κάνε επικόλληση (Ctrl+V) όπου θέλεις να τον στείλεις.";}catch(e){m.textContent="Σύνδεσμος: "+url;}};
   // open in app (6): share the GPX file itself, so the phone offers OsmAnd, Locus, Garmin etc.
-  const ab=$("#appb");if(ab)ab.onclick=async()=>{const m=$("#dmsg");ab.disabled=true;count("app/"+r.id,r.title);
-    try{const blob=await (await fetch("gpx/"+r.id+".gpx")).blob();const f=new File([blob],r.file,{type:"application/gpx+xml"});await navigator.share({files:[f],title:r.title});}
-    catch(e){if(!(e&&e.name==="AbortError"))m.textContent="Δεν άνοιξε. Κατέβασε το GPX και άνοιξέ το από τις Λήψεις.";}
-    finally{ab.disabled=false}};
+  const ab=$("#appb");if(ab)ab.onclick=()=>count("app/"+r.id,r.title);
   // interactive profile (5)
   const hit=$("#phit");
   if(hit&&r.profc){const svg=$("#profsvg"),P=PROF,shp=$("#shapesvg"),SP=makeP(r.line,500,340,18);
