@@ -1,0 +1,14 @@
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/gpx/*"
+  [headers.values]
+    Content-Type = "application/gpx+xml"
+    Content-Disposition = "attachment"
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/routes.json"
+  [headers.values]
+    Cache-Control = "public, max-age=300"
