@@ -48,6 +48,8 @@ body{background:var(--paper);color:var(--ink);font:15px/1.45 var(--body)}
 header{padding:28px 20px 8px;max-width:1280px;margin:0 auto}
 h1{font:700 40px/1 var(--display);letter-spacing:.01em;margin:0;text-wrap:balance;text-transform:uppercase}
 .sub{color:var(--muted);margin:6px 0 0}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.langb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:7px 12px;font:600 15px var(--display);letter-spacing:.06em;cursor:pointer}
 .totals{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;font-variant-numeric:tabular-nums}
 .totals b{font:600 26px/1 var(--display);display:block}
 .totals span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
@@ -181,7 +183,7 @@ h4{margin:0 0 6px;font:600 14px var(--display);letter-spacing:.08em;text-transfo
 </head>
 <body>
 <header>
-  <h1>Διαδρομές Adventure GPX</h1>
+  <div class="hrow"><h1>Διαδρομές Adventure GPX</h1><button class="langb" id="langb" aria-label="Switch language">EN</button></div>
   <p class="sub">Πάτα μια πινέζα στον χάρτη ή διάλεξε περιοχή και επίπεδο, άνοιξε μια διαδρομή και κατέβασε το GPX για το GPS ή το κινητό σου.</p>
   <div class="totals" id="totals"></div>
 </header>
@@ -237,7 +239,41 @@ function lvOf(r){const l=r.level||"";if(!l)return null;
   if(/medium|intermediate|dirt/i.test(l))return LV[1];
   if(/hard/i.test(l))return LV[2];
   return LV[0];}
-const fmt=n=>n==null?"–":Math.round(n).toLocaleString("el-GR");
+let LANG=(()=>{try{const v=localStorage.getItem("lang");if(v)return v;}catch(e){}return /^el/i.test(navigator.language||"el")?"el":"en";})();
+const LOC=LANG==="en"?"en-GB":"el-GR";
+const fmt=n=>n==null?"–":Math.round(n).toLocaleString(LOC);
+// ---- English: translate Greek text on the page through i18n-en.json
+let EN=null;
+const GREEK=/[\u0370-\u03ff\u1f00-\u1fff]/;
+const PAT=[
+ [/^(\d+) διαδρομές$/,"$1 routes"],[/^(\d+) εκδηλώσεις$/,"$1 events"],
+ [/^(\d+) ταξίδια εκτός Ελλάδας είναι μόνο στη λίστα\.$/,"$1 trips outside Greece are only in the list."],
+ [/^Γραμμική \(αρχή–τέλος (\d+) km\)$/,"Point to point (start–end $1 km)"],
+ [/^Χώμα (\d+)%$/,"Dirt $1%"],[/^Άσφαλτος (\d+)%$/,"Tarmac $1%"],[/^Χωρίς στοιχεία (\d+)%$/,"No data $1%"],
+ [/^έως (\d+) km$/,"up to $1 km"],[/^από (.+)$/,"of $1"],[/^Σύνδεσμος: (.+)$/,"Link: $1"],
+ [/^Με βάση το OpenStreetMap\. (\d+) διαδρομές.*$/,"Based on OpenStreetMap. $1 routes have no surface data yet and are hidden when you use this filter."],
+ [/^Άσφαλτος (\d+)%, χώμα (\d+)%, άγνωστο (\d+)%$/,"Tarmac $1%, dirt $2%, unknown $3%"],
+ [/^Σχήμα διαδρομής.*$/,"Route shape"],
+];
+function trs(t){
+  if(!EN||!t||!GREEK.test(t))return t;
+  const m=t.match(/^([\s·]*)([\s\S]*?)([\s·:]*)$/);const pre=m[1],core=m[2],post=m[3];
+  let out=EN[core];
+  if(out==null)for(const [re,to] of PAT){if(re.test(core)){out=typeof to==="function"?to(core):core.replace(re,to);break;}}
+  if(out==null&&core.includes(" · "))out=core.split(" · ").map(x=>trs(x)).join(" · ");
+  return pre+(out??core)+post;
+}
+function trNode(root){
+  if(!EN)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode&&/^(SCRIPT|STYLE)$/.test(n.parentNode.nodeName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const list=[];if(root.nodeType===3)list.push(root);else while(w.nextNode())list.push(w.currentNode);
+  for(const n of list){const v=n.nodeValue;if(GREEK.test(v)){const t=trs(v);if(t!==v)n.nodeValue=t;}}
+  if(root.querySelectorAll)for(const el of [root,...root.querySelectorAll("[placeholder],[aria-label],[title]")])for(const a of ["placeholder","aria-label","title"]){const v=el.getAttribute&&el.getAttribute(a);if(v&&GREEK.test(v))el.setAttribute(a,trs(v));}
+}
+function startI18n(){
+  if(!EN)return;document.documentElement.lang="en";document.title="Adventure GPX Routes";trNode(document.body);
+  new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData")trNode(m.target);else m.addedNodes.forEach(n=>trNode(n));if(m.type==="attributes")trNode(m.target);}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title"]});
+}
 let EV={},R=[],st={dirt:0,sf:new Set(),g:"",lv:new Set(),q:"",km:600,mtn:false,loop:false,org:"",sort:"region"};
 const count=(path,title)=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path,title,event:true})}catch(e){}};
 function makeP(line,w,h,pad){
@@ -432,7 +468,7 @@ async function open(id){
       const km=Math.max(0,Math.min(P.xm,(x-P.L)/(P.W-P.L-P.Rr)*P.xm));let i=0,b=1e9;P.pr.forEach((q,j)=>{const d=Math.abs(q[0]-km);if(d<b){b=d;i=j}});
       const q=P.pr[i],c=r.profc[i],X=P.X(q[0]),Y=P.Y(q[1]);
       $("#phl").setAttribute("x1",X);$("#phl").setAttribute("x2",X);$("#phl").setAttribute("opacity",.5);$("#phc").setAttribute("cx",X);$("#phc").setAttribute("cy",Y);$("#phc").setAttribute("opacity",1);
-      $("#pinfo").innerHTML=`<span>Χιλιόμετρο <b>${q[0].toLocaleString("el-GR",{maximumFractionDigits:1})}</b> από ${fmt(P.xm)}</span><span>Υψόμετρο <b>${fmt(q[1])} m</b></span>`;
+      $("#pinfo").innerHTML=`<span>Χιλιόμετρο <b>${q[0].toLocaleString(LOC,{maximumFractionDigits:1})}</b> από ${fmt(P.xm)}</span><span>Υψόμετρο <b>${fmt(q[1])} m</b></span>`;
       const s=SP(c);dot.setAttribute("cx",s[0]);dot.setAttribute("cy",s[1]);dot.style.opacity=1;
       if(M){if(!hoverMk)hoverMk=L.circleMarker(c,{radius:8,color:"#fff",weight:3,fillColor:"#1f6f63",fillOpacity:1,interactive:false}).addTo(M.map);else hoverMk.setLatLng(c).addTo(M.map);}};
     hit.addEventListener("pointermove",show);hit.addEventListener("pointerdown",e=>{hit.setPointerCapture(e.pointerId);show(e);});}
@@ -447,6 +483,8 @@ document.addEventListener("click",e=>{
   if(e.target.id==="scrim")close();
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+$("#langb").textContent=LANG==="en"?"ΕΛ":"EN";$("#langb").setAttribute("aria-label",LANG==="en"?"Ελληνικά":"English");
+$("#langb").onclick=()=>{try{localStorage.setItem("lang",LANG==="en"?"el":"en")}catch(e){}location.reload();};
 $("#ftog").onclick=()=>{const a=$("#filters");a.classList.toggle("collapsed");$("#ftog").setAttribute("aria-expanded",!a.classList.contains("collapsed"));};
 $("#dirt").oninput=e=>{st.dirt=+e.target.value;$("#dirtv").textContent=st.dirt+"%";render()};
 $("#q").oninput=e=>{st.q=e.target.value;render()};
@@ -455,7 +493,8 @@ $("#mtn").onchange=e=>{st.mtn=e.target.checked;render()};
 $("#loop").onchange=e=>{st.loop=e.target.checked;render()};
 $("#org").onchange=e=>{st.org=e.target.value;render()};
 $("#sort").onchange=e=>{st.sort=e.target.value;render()};
-Promise.all([fetch("routes.json").then(r=>r.json()),fetch("events.json").then(r=>r.json())]).then(([d,ev])=>{
+Promise.all([fetch("routes.json").then(r=>r.json()),fetch("events.json").then(r=>r.json()),LANG==="en"?fetch("i18n-en.json").then(r=>r.json()).catch(()=>null):null]).then(([d,ev,en])=>{
+  EN=en;startI18n();
   EV={};for(const e of ev)EV[e.id]=e;
   try{initMap()}catch(e){$("#mapwrap").hidden=true;}
   R=d;R.forEach(r=>r._lv=lvOf(r));
