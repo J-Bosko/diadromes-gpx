@@ -249,10 +249,10 @@ const PAT=[
  [/^(\d+) διαδρομές$/,"$1 routes"],[/^(\d+) εκδηλώσεις$/,"$1 events"],
  [/^(\d+) ταξίδια εκτός Ελλάδας είναι μόνο στη λίστα\.$/,"$1 trips outside Greece are only in the list."],
  [/^Γραμμική \(αρχή–τέλος (\d+) km\)$/,"Point to point (start–end $1 km)"],
- [/^Χώμα (\d+)%$/,"Dirt $1%"],[/^Άσφαλτος (\d+)%$/,"Tarmac $1%"],[/^Χωρίς στοιχεία (\d+)%$/,"No data $1%"],
+ [/^Χώμα (\d+)%$/,"Unpaved $1%"],[/^Άσφαλτος (\d+)%$/,"Paved $1%"],[/^Χωρίς στοιχεία (\d+)%$/,"No data $1%"],
  [/^έως (\d+) km$/,"up to $1 km"],[/^από (.+)$/,"of $1"],[/^Σύνδεσμος: (.+)$/,"Link: $1"],
  [/^Με βάση το OpenStreetMap\. (\d+) διαδρομές.*$/,"Based on OpenStreetMap. $1 routes have no surface data yet and are hidden when you use this filter."],
- [/^Άσφαλτος (\d+)%, χώμα (\d+)%, άγνωστο (\d+)%$/,"Tarmac $1%, dirt $2%, unknown $3%"],
+ [/^Άσφαλτος (\d+)%, χώμα (\d+)%, άγνωστο (\d+)%$/,"Paved $1%, unpaved $2%, unknown $3%"],
  [/^Σχήμα διαδρομής.*$/,"Route shape"],
 ];
 function trs(t){

@@ -6,14 +6,14 @@ import json, re
 UI = {
  "Διαδρομές Adventure GPX": "Adventure GPX Routes",
  "Πάτα μια πινέζα στον χάρτη ή διάλεξε περιοχή και επίπεδο, άνοιξε μια διαδρομή και κατέβασε το GPX για το GPS ή το κινητό σου.": "Tap a pin on the map or pick a region and level, open a route and download the GPX for your GPS or phone.",
- "Περιοχές": "Regions", "Φίλτρα": "Filters", "Χώμα ή άσφαλτος": "Dirt or tarmac",
- "Άσφαλτος": "Tarmac", "Χώμα & άσφαλτος": "Dirt & tarmac", "Χώμα": "Dirt", "Τουλάχιστον": "At least", "χώμα": "dirt",
+ "Περιοχές": "Regions", "Φίλτρα": "Filters", "Χώμα ή άσφαλτος": "Paved or unpaved",
+ "Άσφαλτος": "Paved", "Χώμα & άσφαλτος": "Paved & unpaved", "Χώμα": "Unpaved", "Τουλάχιστον": "At least", "χώμα": "unpaved",
  "Αναζήτηση": "Search", "π.χ. Άγραφα, Όλυμπος, LEMPF": "e.g. Agrafa, Olympus, LEMPF",
  "Επίπεδο": "Level", "Μέγιστη απόσταση": "Maximum distance", "όλες": "all", "Ανάγλυφο": "Terrain",
  "Μόνο ορεινές (πάνω από 1.200 m)": "Mountain routes only (above 1,200 m)", "Μόνο κυκλικές": "Loops only",
  "Διοργάνωση": "Organiser", "Όλες": "All", "Ταξινόμηση": "Sort", "Ανά περιοχή": "By region",
- "Απόσταση ↑": "Distance ↑", "Απόσταση ↓": "Distance ↓", "Ανάβαση ↓": "Climb ↓", "Περισσότερο χώμα": "Most dirt",
- "Περισσότερη άσφαλτος": "Most tarmac", "Νεότερες πρώτα": "Newest first", "Χάρτης με τις διαδρομές": "Map of the routes",
+ "Απόσταση ↑": "Distance ↑", "Απόσταση ↓": "Distance ↓", "Ανάβαση ↓": "Climb ↓", "Περισσότερο χώμα": "Most unpaved",
+ "Περισσότερη άσφαλτος": "Most paved", "Νεότερες πρώτα": "Newest first", "Χάρτης με τις διαδρομές": "Map of the routes",
  "Ανώνυμα στατιστικά επισκέψεων (GoatCounter), χωρίς cookies. Χάρτες ©": "Anonymous visit statistics (GoatCounter), no cookies. Maps ©",
  "Αττική": "Attica", "Εύβοια": "Evia", "Πελοπόννησος": "Peloponnese", "Στερεά Ελλάδα – Βουνά": "Central Greece – Mountains",
  "Ήπειρος – Πίνδος": "Epirus – Pindus", "Θεσσαλία & Βόρεια Ελλάδα": "Thessaly & Northern Greece", "Νησιά": "Islands", "Μεγάλα ταξίδια": "Long trips",
@@ -63,8 +63,8 @@ W = {
  "σύντομη διαδρομή":"short route","Γύρος Πάρνηθας":"Parnitha loop","Γύρος Πελοποννήσου":"Tour of the Peloponnese","Μονοήμερη":"One-day",
  "με e-bike":"by e-bike","Φράμε τα βουνά":"Frame ta vouna","5 Έθνες":"5 Nations","Λίμνες Ορεινής Κορινθίας":"Lakes of Mountainous Corinthia",
  "TET Ελλάδα":"TET Greece","Ορεινή Κορινθία / Αρκαδία":"Mountainous Corinthia / Arcadia",
- "50/50 άσφαλτος-χώμα":"50/50 tarmac-dirt",
- "Στερεά Ελλάδα – Βουνά":"Central Greece – Mountains","Θεσσαλία & Βόρεια Ελλάδα":"Thessaly & Northern Greece","Μεγάλα ταξίδια":"Long trips","Νησιά":"Islands","Ήπειρος – Πίνδος":"Epirus – Pindus","Χώμα & άσφαλτος":"Dirt & tarmac",
+ "50/50 άσφαλτος-χώμα":"50/50 paved-unpaved",
+ "Στερεά Ελλάδα – Βουνά":"Central Greece – Mountains","Θεσσαλία & Βόρεια Ελλάδα":"Thessaly & Northern Greece","Μεγάλα ταξίδια":"Long trips","Νησιά":"Islands","Ήπειρος – Πίνδος":"Epirus – Pindus","Χώμα & άσφαλτος":"Paved & unpaved",
 }
 WK = sorted(W, key=len, reverse=True)
 def tr(t):
