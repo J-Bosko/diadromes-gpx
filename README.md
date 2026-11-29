@@ -8,4 +8,4 @@
 - `netlify.toml`: ρυθμίσεις για το Netlify
 
 Ανεβαίνει αυτόματα στο Netlify σε κάθε αλλαγή στο `main`.
-Στατιστικά επισκέψεων: GoatCounter (αλλαγή του `GOATCOUNTER_CODE` στο `index.html`).
+Στατιστικά επισκέψεων: GoatCounter https://diadromes.goatcounter.com.
