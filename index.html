@@ -236,14 +236,15 @@ function initMap(){
   if(!window.L){$("#mapwrap").hidden=true;return;}
   const topo=L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:'© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'});
   const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© OpenStreetMap contributors'});
-  const map=L.map("map",{layers:[topo],zoomSnap:.5}).fitBounds([[34.8,19.4],[41.75,28.3]]);
+  const GR=[[35.3,20.1],[41.4,26.3]];
+  const map=L.map("map",{layers:[topo],zoomSnap:.25}).fitBounds(GR,{padding:[10,10]});
   L.control.layers({"Τοπογραφικός":topo,"Οδικός":osm},null,{position:"topright"}).addTo(map);
   const lineLayer=L.layerGroup().addTo(map);
   const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,
     iconCreateFunction:c=>{const n=c.getChildCount(),z=n<10?32:n<30?38:44;return L.divIcon({html:`<div class="cl" style="width:${z}px;height:${z}px">${n}</div>`,className:"",iconSize:[z,z]});}}).addTo(map);
   cluster.on("clustermouseover",e=>{const ids=e.layer.getAllChildMarkers().map(m=>m.rid);if(ids.length<=10)ids.forEach(id=>style(id,true));});
   cluster.on("clustermouseout",()=>Object.keys(lines).forEach(id=>style(id,id===hlId)));
-  M={map,lineLayer,cluster,fit:()=>map.fitBounds([[34.8,19.4],[41.75,28.3]]),setHl:id=>{const old=hlId;hlId=id;if(old)style(old,false);if(id)style(id,true);}};
+  M={map,lineLayer,cluster,fit:()=>map.fitBounds(GR,{padding:[10,10]}),setHl:id=>{const old=hlId;hlId=id;if(old)style(old,false);if(id)style(id,true);}};
 }
 function style(id,on){const l=lines[id];if(!l)return;l.setStyle(on?{opacity:1,weight:4}:{opacity:.35,weight:2});if(on)l.bringToFront();}
 const inGR=r=>r.pin[0]>34.5&&r.pin[0]<42&&r.pin[1]>19&&r.pin[1]<29;
