@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Adventure διαδρομές μοτοσυκλέτας σε όλη την Ελλάδα, με χάρτη και λήψη GPX.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://diadromes-gpx.netlify.app/">
+<meta property="og:title" content="Διαδρομές Adventure GPX">
+<meta property="og:description" content="143 διαδρομές σε όλη την Ελλάδα: χάρτης, φίλτρα για χώμα ή άσφαλτο, υψομετρικά και λήψη GPX.">
+<meta property="og:image" content="https://diadromes-gpx.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="el_GR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://diadromes-gpx.netlify.app/og.png">
+<meta name="theme-color" content="#1f6f63">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Διαδρομές Adventure GPX</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -103,7 +116,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,.card:focus-visibl
 .alt{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;font-size:14px}
 .alt:hover{border-color:var(--accent)}
 .alt small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.ecard{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.ecard .top{display:grid;grid-template-columns:1fr 84px;gap:4px 12px}
+.ecard h3{margin:0;font:600 21px/1.1 var(--display);letter-spacing:.01em;overflow-wrap:anywhere}
+.ecard .reg{color:var(--muted);font-size:13px}
+.ecard .top svg{grid-row:1/4;grid-column:2;width:84px;height:84px}
+.ecard .meta{display:flex;gap:6px;flex-wrap:wrap}
+.rlist{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:8px}
+.rrow{display:grid;grid-template-columns:4px 1fr auto;gap:10px;align-items:center;text-align:left;border:0;background:none;color:var(--ink);padding:7px 6px;border-radius:6px;cursor:pointer;font:inherit;font-size:14px}
+.rrow:hover,.rrow:focus-visible{background:var(--paper)}
+.rrow>i{align-self:stretch;border-radius:2px;background:var(--lv,var(--line))}
+.rrow .v{overflow-wrap:anywhere}
+.rrow small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.rrow .mini{display:block;width:70px;height:5px;margin-left:auto;margin-top:3px}
+.variant{margin:4px 0 0;font:600 17px var(--display);letter-spacing:.03em;text-transform:uppercase;color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-items:start;gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--lv,var(--line));border-radius:8px;padding:12px 14px 12px 12px;display:grid;grid-template-columns:1fr 84px;gap:4px 10px;cursor:pointer;text-align:left;color:inherit;font:inherit}
 .card:hover{border-color:var(--accent);border-left-color:var(--lv,var(--accent))}
 .card h3{margin:0;font:600 19px/1.1 var(--display);letter-spacing:.01em;overflow-wrap:anywhere}
@@ -208,7 +235,7 @@ function lvOf(r){const l=r.level||"";if(!l)return null;
   if(/hard/i.test(l))return LV[2];
   return LV[0];}
 const fmt=n=>n==null?"–":Math.round(n).toLocaleString("el-GR");
-let R=[],st={dirt:0,sf:new Set(),g:"",lv:new Set(),q:"",km:600,mtn:false,loop:false,org:"",sort:"region"};
+let EV={},R=[],st={dirt:0,sf:new Set(),g:"",lv:new Set(),q:"",km:600,mtn:false,loop:false,org:"",sort:"region"};
 const count=(path,title)=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path,title,event:true})}catch(e){}};
 function shape(line,w,h,pad,stroke){
   let pts=line.flat();if(!pts.length)return"";
@@ -266,7 +293,7 @@ function filtered(){
     &&(!st.mtn||(r.emax||0)>=1200)
     &&(!st.loop||r.loop==="Κυκλική")
     &&(!st.org||r.org===st.org)
-    &&(!q||(r.name+" "+r.region+" "+r.org+" "+r.folder+" "+(r.level||"")).toLowerCase().includes(q)));
+    &&(!q||(r.title+" "+r.name+" "+r.region+" "+r.org+" "+r.folder+" "+(r.level||"")).toLowerCase().includes(q)));
   const s=st.sort;
   a.sort(s==="kmA"?(x,y)=>x.km-y.km:s==="kmD"?(x,y)=>y.km-x.km:s==="gainD"?(x,y)=>(y.gain||0)-(x.gain||0):s==="yearD"?(x,y)=>(y.year||0)-(x.year||0):s==="dirtD"?(x,y)=>(y.surf?y.surf.u:-1)-(x.surf?x.surf.u:-1):s==="dirtA"?(x,y)=>(y.surf?y.surf.p:-1)-(x.surf?x.surf.p:-1):(x,y)=>(GROUPS.indexOf(x.group)-GROUPS.indexOf(y.group))||x.region.localeCompare(y.region,"el")||x.name.localeCompare(y.name,"el"));
   return a;
@@ -306,8 +333,8 @@ function drawRoutes(list){
   for(const r of list){if(!inGR(r))continue;
     const col=r._lv?LVHEX[r._lv[1]]:"#5d6b64";
     lines[r.id]=L.polyline(r.line,{color:col,opacity:.35,weight:2,interactive:false}).addTo(M.lineLayer);
-    const m=L.marker(r.pin,{icon:L.divIcon({html:`<div class="mk" style="background:${col}"></div>`,className:"",iconSize:[16,16]}),title:r.name,keyboard:true});
-    m.rid=r.id;m.bindTooltip(`${esc(r.name)} · ${fmt(r.km)} km`,{direction:"top",offset:[0,-8]});
+    const m=L.marker(r.pin,{icon:L.divIcon({html:`<div class="mk" style="background:${col}"></div>`,className:"",iconSize:[16,16]}),title:r.title,keyboard:true});
+    m.rid=r.id;m.bindTooltip(`${esc(r.title)} · ${fmt(r.km)} km`,{direction:"top",offset:[0,-8]});
     m.on("click",()=>{M.setHl(r.id);open(r.id);});m.on("mouseover",()=>style(r.id,true));m.on("mouseout",()=>style(r.id,r.id===hlId));
     ms.push(m);}
   M.cluster.addLayers(ms);
@@ -321,29 +348,35 @@ function render(){
     .map(([v,n,c])=>`<button class="tab" data-g="${esc(v)}" aria-pressed="${st.g===v}">${esc(n)}<small>${c}</small></button>`).join("");
   const a=filtered();
   drawRoutes(a);
-  $("#count").textContent=a.length===1?"1 διαδρομή":a.length+" διαδρομές";
-  $("#grid").innerHTML=a.length?a.map(r=>{
-    const lv=r._lv;
-    return `<button class="card" data-id="${r.id}" style="${lv?`--lv:var(--${lv[1]})`:""}">
-      <h3>${esc(r.name)}</h3><div class="reg">${esc(r.region)}</div>
-      <svg viewBox="0 0 84 84" aria-hidden="true">${shape(r.line,84,84,6,1.4)}</svg>
-      <div class="stats"><span><b>${fmt(r.km)}</b> km</span>${r.gain?`<span><b>${fmt(r.gain)}</b> m ↑</span>`:`<span>χωρίς υψομετρικά</span>`}${r.emax?`<span>max <b>${fmt(r.emax)}</b> m</span>`:""}</div>
-      ${sbar(r.surf)}
-      <div class="tags">${r.surf&&r.surf.cat?`<span class="pill">${SCAT[r.surf.cat]}</span>`:""}${lv?`<span class="pill lv">${esc(r.level)}</span>`:""}${r.day?`<span class="pill">${esc(r.day)}</span>`:""}${r.org?`<span class="pill">${esc(r.org)}</span>`:""}${r.year?`<span class="pill">${r.year}</span>`:""}</div>
-    </button>`}).join(""):`<p class="empty">Καμία διαδρομή δεν ταιριάζει. Χαλάρωσε κάποιο φίλτρο.</p>`;
+  const byE=new Map();for(const r of a){if(!byE.has(r.event))byE.set(r.event,[]);byE.get(r.event).push(r);}
+  const evs=[...byE.entries()].map(([id,rs])=>({e:EV[id]||{id,title:rs[0].title},rs:rs.sort((x,y)=>(x.eorder??0)-(y.eorder??0))}));
+  // events follow the order of their first route in the sorted list
+  const nE=evs.length;
+  $("#count").textContent=(nE===1?"1 εκδήλωση":nE+" εκδηλώσεις")+" · "+(a.length===1?"1 διαδρομή":a.length+" διαδρομές");
+  $("#grid").innerHTML=nE?evs.map(({e,rs})=>{
+    const r0=rs[0],kms=rs.map(r=>r.km),k0=Math.min(...kms),k1=Math.max(...kms);
+    const regs=[...new Set(rs.map(r=>r.region))];
+    return `<article class="ecard">
+      <div class="top"><h3>${esc(e.title)}</h3><div class="reg">${esc(regs.length>2?r0.group:regs.join(" · "))}</div>
+        <svg viewBox="0 0 84 84" aria-hidden="true">${shape(rs.flatMap(r=>r.line),84,84,6,1.3)}</svg>
+        <div class="meta">${e.org?`<span class="pill">${esc(e.org)}</span>`:""}${e.year?`<span class="pill">${e.year}</span>`:""}<span class="pill">${rs.length===1?"1 διαδρομή":rs.length+" διαδρομές"}</span><span class="pill">${k0===k1?fmt(k0):fmt(k0)+"–"+fmt(k1)} km</span></div></div>
+      <div class="rlist">${rs.map(r=>`<button class="rrow" data-id="${r.id}" style="${r._lv?`--lv:var(--${r._lv[1]})`:""}"><i></i>
+        <span class="v">${esc(r.variant||"Διαδρομή")}${r.surf&&r.surf.cat?` <small>· ${SCAT[r.surf.cat]}</small>`:""}</span>
+        <small>${fmt(r.km)} km${r.gain?` · ${fmt(r.gain)} m ↑`:""}${r.surf?`<span class="mini sbar"><i class="p" style="width:${r.surf.p}%"></i><i class="u" style="width:${r.surf.u}%"></i></span>`:""}</small></button>`).join("")}</div>
+    </article>`}).join(""):`<p class="empty">Καμία διαδρομή δεν ταιριάζει. Χαλάρωσε κάποιο φίλτρο.</p>`;
 }
 function alts(r){
-  if(!r.alts||!r.alts.length)return"";
-  const list=[r.id,...r.alts].map(id=>R.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.km-b.km);
-  return `<div><h4>Εναλλακτικές της ίδιας ημέρας</h4><div class="alts">${list.map(x=>`<button class="alt" data-alt="${x.id}"${x.id===r.id?' aria-current="true" disabled style="border-color:var(--accent)"':""}>
-    ${x.level?`<span class="pill lv" style="${x._lv?`--lv:var(--${x._lv[1]})`:""}">${esc(x.level)}</span>`:`<span class="pill">${esc(x.name)}</span>`}
-    <span>${x.surf?`Χώμα ${x.surf.u}% · Άσφαλτος ${x.surf.p}%`:"Χωρίς στοιχεία οδοστρώματος"}${x.id===r.id?" <small>(αυτή)</small>":""}</span>
-    <small>${fmt(x.km)} km · ${fmt(x.gain)} m ↑</small></button>`).join("")}</div></div>`;
+  const e=EV[r.event];if(!e||e.routes.length<2)return"";
+  const list=e.routes.map(id=>R.find(x=>x.id===id)).filter(Boolean);
+  return `<div><h4>Όλες οι διαδρομές της εκδήλωσης</h4><div class="alts">${list.map(x=>`<button class="alt" data-alt="${x.id}"${x.id===r.id?' aria-current="true" disabled style="border-color:var(--accent)"':""}>
+    ${x.level?`<span class="pill lv" style="${x._lv?`--lv:var(--${x._lv[1]})`:""}">${esc(x.level)}</span>`:`<span></span>`}
+    <span>${esc(x.variant||"")}${x.surf?`<br><small>Χώμα ${x.surf.u}% · Άσφαλτος ${x.surf.p}%</small>`:""}${x.id===r.id?" <small>(αυτή)</small>":""}</span>
+    <small>${fmt(x.km)} km${x.gain?` · ${fmt(x.gain)} m ↑`:""}</small></button>`).join("")}</div></div>`;
 }
 function open(id){
   const r=R.find(x=>x.id===id);if(!r)return;const lv=r._lv;
   $("#sheetIn").innerHTML=`<button class="close" id="cl">Κλείσιμο ✕</button>
-  <div><h2 id="dt">${esc(r.name)}</h2><p class="sub">${esc(r.region)}${r.region===r.group?"":" · "+esc(r.group)}</p></div>
+  <div><h2 id="dt">${esc(EV[r.event]?EV[r.event].title:r.title)}</h2>${r.variant?`<p class="variant">${esc(r.variant)}</p>`:""}<p class="sub">${esc(r.region)}${r.region===r.group?"":" · "+esc(r.group)}</p></div>
   <div class="kv"><div><b>${fmt(r.km)}</b><span>χιλιόμετρα</span></div><div><b>${fmt(r.gain)}</b><span>ανάβαση m</span></div><div><b>${fmt(r.emax)}</b><span>μέγ. υψόμετρο m</span></div></div>
   <div class="dl"><a class="btn" id="dlb" href="gpx/${r.id}.gpx" download="${esc(r.file)}">Λήψη GPX</a><a class="btn ghost" href="https://www.google.com/maps?q=${r.start[0]},${r.start[1]}" target="_blank" rel="noopener">Αφετηρία στο Maps</a></div>
   <div class="msg" id="dmsg">${esc(r.file)} · ${(r.size/1048576).toFixed(1)} MB</div>
@@ -363,7 +396,7 @@ function open(id){
   </dl>`;
   $("#sheet").classList.add("open");$("#scrim").classList.add("open");$("#cl").focus();
   $("#cl").onclick=close;
-  $("#dlb").onclick=()=>count("download/"+r.id,r.name);
+  $("#dlb").onclick=()=>count("download/"+r.id,r.title);
   document.querySelectorAll("#sheetIn .alt[data-alt]").forEach(b=>b.onclick=()=>{open(b.dataset.alt);$("#sheet").scrollTop=0;});
   M&&M.setHl(r.id);surfOverlay(r.id);
   try{history.replaceState(null,"","#"+r.id)}catch(e){}
@@ -373,7 +406,7 @@ document.addEventListener("click",e=>{
   const t=e.target.closest(".tab");if(t){st.g=t.dataset.g;render();if(M){st.g?zoomTo(filtered()):M.fit();}return;}
   const sfc=e.target.closest(".chip.sf");if(sfc){const k=sfc.dataset.s;st.sf.has(k)?st.sf.delete(k):st.sf.add(k);sfc.setAttribute("aria-pressed",st.sf.has(k));render();return;}
   const c=e.target.closest(".chip");if(c){const k=c.dataset.k;st.lv.has(k)?st.lv.delete(k):st.lv.add(k);c.setAttribute("aria-pressed",st.lv.has(k));render();return;}
-  const cd=e.target.closest(".card");if(cd){open(cd.dataset.id);return;}
+  const cd=e.target.closest(".card,.rrow");if(cd){open(cd.dataset.id);return;}
   if(e.target.id==="scrim")close();
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
@@ -385,7 +418,8 @@ $("#mtn").onchange=e=>{st.mtn=e.target.checked;render()};
 $("#loop").onchange=e=>{st.loop=e.target.checked;render()};
 $("#org").onchange=e=>{st.org=e.target.value;render()};
 $("#sort").onchange=e=>{st.sort=e.target.value;render()};
-fetch("routes.json").then(r=>r.json()).then(d=>{
+Promise.all([fetch("routes.json").then(r=>r.json()),fetch("events.json").then(r=>r.json())]).then(([d,ev])=>{
+  EV={};for(const e of ev)EV[e.id]=e;
   try{initMap()}catch(e){$("#mapwrap").hidden=true;}
   R=d;R.forEach(r=>r._lv=lvOf(r));
   $("#levels").innerHTML=LV.map(([n,k])=>`<button class="chip" data-k="${k}" aria-pressed="false" style="border-left:4px solid var(--${k})">${n}</button>`).join("");
