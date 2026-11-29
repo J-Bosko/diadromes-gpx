@@ -18,17 +18,17 @@
 /* Layout: roadbook — region tabs on top, filter rail, card grid; a route opens in a side sheet with track shape, elevation profile and the GPX download. */
 :root{
   --paper:#eef1ee; --surface:#ffffff; --ink:#1c2420; --muted:#5d6b64; --line:#d3dbd6;
-  --accent:#1f6f63; --accent-soft:#d7ebe6; --sea:#dfe8ec; --land:#fbfcfa; --land2:#e9ece8;
+  --accent:#1f6f63; --accent-soft:#d7ebe6; --sea:#dfe8ec; --paved:#4a5560; --dirt:#a8662b; --unk:#b9c2bd; --land:#fbfcfa; --land2:#e9ece8;
   --soft:#3f8a4f; --mid:#c08a12; --hard:#d0621f; --xtr:#b3262e;
   --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --paper:#141a18; --surface:#1c2421; --ink:#e4ebe7; --muted:#97a69f; --line:#2f3a36;
-  --accent:#5cc2ad; --accent-soft:#1f3b35; --soft:#6cc27e; --mid:#e2b347; --hard:#f08a4b; --xtr:#ef6a70; --sea:#0f1c22; --land:#24302c; --land2:#1b2421; color-scheme:dark;}}
+  --accent:#5cc2ad; --accent-soft:#1f3b35; --soft:#6cc27e; --mid:#e2b347; --hard:#f08a4b; --xtr:#ef6a70; --sea:#0f1c22; --land:#24302c; --land2:#1b2421; --paved:#c6cfd6; --dirt:#d99a5b; --unk:#4b5853; color-scheme:dark;}}
 :root[data-theme="dark"]{
   --paper:#141a18; --surface:#1c2421; --ink:#e4ebe7; --muted:#97a69f; --line:#2f3a36;
-  --accent:#5cc2ad; --accent-soft:#1f3b35; --soft:#6cc27e; --mid:#e2b347; --hard:#f08a4b; --xtr:#ef6a70; --sea:#0f1c22; --land:#24302c; --land2:#1b2421; color-scheme:dark;}
+  --accent:#5cc2ad; --accent-soft:#1f3b35; --soft:#6cc27e; --mid:#e2b347; --hard:#f08a4b; --xtr:#ef6a70; --sea:#0f1c22; --land:#24302c; --land2:#1b2421; --paved:#c6cfd6; --dirt:#d99a5b; --unk:#4b5853; color-scheme:dark;}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--paper);color:var(--ink);font:15px/1.45 var(--body)}
@@ -90,6 +90,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,.card:focus-visibl
 .pop .it i{width:8px;height:8px;border-radius:50%;background:var(--lv,var(--muted))}
 .pop .it span{overflow-wrap:anywhere;min-width:0}
 .pop .it small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--unk)}
+.sbar i{display:block;height:100%}
+.sbar .p{background:var(--paved)}.sbar .u{background:var(--dirt)}
+.card .sbar{grid-column:1/3;margin-top:6px;height:6px}
+.slegend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:6px;font-variant-numeric:tabular-nums}
+.slegend b{color:var(--ink)}
+.slegend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.alts{display:flex;flex-direction:column;gap:6px}
+.alt{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:8px 10px;cursor:pointer;font:inherit;font-size:14px}
+.alt:hover{border-color:var(--accent)}
+.alt small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--lv,var(--line));border-radius:8px;padding:12px 14px 12px 12px;display:grid;grid-template-columns:1fr 84px;gap:4px 10px;cursor:pointer;text-align:left;color:inherit;font:inherit}
 .card:hover{border-color:var(--accent);border-left-color:var(--lv,var(--accent))}
@@ -154,6 +165,11 @@ h4{margin:0 0 6px;font:600 14px var(--display);letter-spacing:.08em;text-transfo
       <input type="range" id="km" min="20" max="600" step="10" value="600" aria-describedby="kmv">
       <div class="rng"><span>20 km</span><span id="kmv">όλες</span></div>
     </fieldset>
+    <fieldset><legend>Οδόστρωμα</legend><div class="chips" id="surfs">
+      <button class="chip sf" data-s="paved" aria-pressed="false" style="border-left:4px solid var(--paved)">Κυρίως άσφαλτος</button>
+      <button class="chip sf" data-s="mixed" aria-pressed="false" style="border-left:4px solid var(--unk)">Μικτή</button>
+      <button class="chip sf" data-s="unpaved" aria-pressed="false" style="border-left:4px solid var(--dirt)">Κυρίως χώμα</button></div>
+    </fieldset>
     <fieldset><legend>Ανάγλυφο</legend>
       <label class="tg"><input type="checkbox" id="mtn"> Μόνο ορεινές (πάνω από 1.200 m)</label>
       <label class="tg"><input type="checkbox" id="loop"> Μόνο κυκλικές</label>
@@ -164,7 +180,7 @@ h4{margin:0 0 6px;font:600 14px var(--display);letter-spacing:.08em;text-transfo
     <div class="bar"><div class="count" id="count"></div>
       <select id="sort" aria-label="Ταξινόμηση">
         <option value="region">Ανά περιοχή</option><option value="kmA">Απόσταση ↑</option><option value="kmD">Απόσταση ↓</option>
-        <option value="gainD">Ανάβαση ↓</option><option value="yearD">Νεότερες πρώτα</option></select>
+        <option value="gainD">Ανάβαση ↓</option><option value="dirtD">Περισσότερο χώμα</option><option value="dirtA">Περισσότερη άσφαλτος</option><option value="yearD">Νεότερες πρώτα</option></select>
     </div>
     <div class="mapwrap" id="mapwrap">
       <div id="map" aria-label="Χάρτης με τις διαδρομές"></div>
@@ -187,7 +203,7 @@ function lvOf(r){const l=r.level||"";if(!l)return null;
   if(/hard/i.test(l))return LV[2];
   return LV[0];}
 const fmt=n=>n==null?"–":Math.round(n).toLocaleString("el-GR");
-let R=[],st={g:"",lv:new Set(),q:"",km:600,mtn:false,loop:false,org:"",sort:"region"};
+let R=[],st={sf:new Set(),g:"",lv:new Set(),q:"",km:600,mtn:false,loop:false,org:"",sort:"region"};
 const count=(path,title)=>{try{window.goatcounter&&window.goatcounter.count&&window.goatcounter.count({path,title,event:true})}catch(e){}};
 function shape(line,w,h,pad,stroke){
   let pts=line.flat();if(!pts.length)return"";
@@ -218,17 +234,35 @@ function profile(pr){
   <path d="M${line}" fill="none" stroke="var(--accent)" stroke-width="2"/>
   <text x="${W-Rr}" y="${H-6}" text-anchor="end" font-size="11" fill="var(--muted)">km</text></svg>`;
 }
+const SCAT={paved:"Κυρίως άσφαλτος",mixed:"Χώμα & άσφαλτος",unpaved:"Κυρίως χώμα"};
+const sbar=sf=>sf?`<div class="sbar" role="img" aria-label="Άσφαλτος ${sf.p}%, χώμα ${sf.u}%, άγνωστο ${sf.q}%"><i class="p" style="width:${sf.p}%"></i><i class="u" style="width:${sf.u}%"></i></div>`:"";
+const slegend=sf=>`<div class="slegend"><span><i style="background:var(--paved)"></i>Άσφαλτος <b>${sf.p}%</b></span><span><i style="background:var(--dirt)"></i>Χώμα <b>${sf.u}%</b></span>${sf.q?`<span><i style="background:var(--unk)"></i>Χωρίς στοιχεία ${sf.q}%</span>`:""}</div>`;
+function sshape(sl,line,w,h,pad,stroke){
+  // same projection as shape(), coloured by surface runs
+  let pts=line.flat();if(!pts.length)return"";
+  let la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);
+  const mid=(Math.min(...la)+Math.max(...la))/2,k=Math.cos(mid*Math.PI/180);
+  const x0=Math.min(...lo)*k,x1=Math.max(...lo)*k,y0=Math.min(...la),y1=Math.max(...la);
+  const s=Math.min((w-2*pad)/((x1-x0)||1e-6),(h-2*pad)/((y1-y0)||1e-6));
+  const ox=(w-(x1-x0)*s)/2,oy=(h-(y1-y0)*s)/2;
+  const P=p=>[(ox+(p[1]*k-x0)*s).toFixed(1),(h-oy-(p[0]-y0)*s).toFixed(1)];
+  const col={P:"var(--paved)",U:"var(--dirt)","?":"var(--unk)"};
+  const a=P(line[0][0]),b=P(line[line.length-1].slice(-1)[0]);
+  return sl.map(([c,ps])=>`<path d="M${ps.map(p=>P(p).join(",")).join("L")}" fill="none" stroke="${col[c]}" stroke-width="${stroke}" stroke-linejoin="round" stroke-linecap="round"/>`).join("")+
+   `<circle cx="${a[0]}" cy="${a[1]}" r="${stroke*2}" fill="var(--soft)"/><circle cx="${b[0]}" cy="${b[1]}" r="${stroke*2}" fill="var(--xtr)"/>`;
+}
 function filtered(){
   const q=st.q.trim().toLowerCase();
   let a=R.filter(r=>(!st.g||r.group===st.g)
     &&(!st.lv.size||(r._lv&&st.lv.has(r._lv[1])))
     &&(st.km>=600||r.km<=st.km)
+    &&(!st.sf.size||(r.surf&&st.sf.has(r.surf.cat)))
     &&(!st.mtn||(r.emax||0)>=1200)
     &&(!st.loop||r.loop==="Κυκλική")
     &&(!st.org||r.org===st.org)
     &&(!q||(r.name+" "+r.region+" "+r.org+" "+r.folder+" "+(r.level||"")).toLowerCase().includes(q)));
   const s=st.sort;
-  a.sort(s==="kmA"?(x,y)=>x.km-y.km:s==="kmD"?(x,y)=>y.km-x.km:s==="gainD"?(x,y)=>(y.gain||0)-(x.gain||0):s==="yearD"?(x,y)=>(y.year||0)-(x.year||0):(x,y)=>(GROUPS.indexOf(x.group)-GROUPS.indexOf(y.group))||x.region.localeCompare(y.region,"el")||x.name.localeCompare(y.name,"el"));
+  a.sort(s==="kmA"?(x,y)=>x.km-y.km:s==="kmD"?(x,y)=>y.km-x.km:s==="gainD"?(x,y)=>(y.gain||0)-(x.gain||0):s==="yearD"?(x,y)=>(y.year||0)-(x.year||0):s==="dirtD"?(x,y)=>(y.surf?y.surf.u:-1)-(x.surf?x.surf.u:-1):s==="dirtA"?(x,y)=>(y.surf?y.surf.p:-1)-(x.surf?x.surf.p:-1):(x,y)=>(GROUPS.indexOf(x.group)-GROUPS.indexOf(y.group))||x.region.localeCompare(y.region,"el")||x.name.localeCompare(y.name,"el"));
   return a;
 }
 
@@ -249,6 +283,13 @@ function initMap(){
   cluster.on("clustermouseover",e=>{const ids=e.layer.getAllChildMarkers().map(m=>m.rid);if(ids.length<=10)ids.forEach(id=>style(id,true));});
   cluster.on("clustermouseout",()=>Object.keys(lines).forEach(id=>style(id,id===hlId)));
   M={map,lineLayer,cluster,fit:()=>map.fitBounds(GR,{padding:[10,10]}),setHl:id=>{const old=hlId;hlId=id;if(old)style(old,false);if(id)style(id,true);}};
+}
+let sLayer=null;
+function surfOverlay(id){
+  if(!M)return;if(sLayer){M.map.removeLayer(sLayer);sLayer=null;}
+  const r=R.find(x=>x.id===id);if(!r||!r.sline)return;
+  const css=getComputedStyle(document.documentElement),col={P:css.getPropertyValue("--paved").trim(),U:css.getPropertyValue("--dirt").trim(),"?":css.getPropertyValue("--unk").trim()};
+  sLayer=L.layerGroup(r.sline.map(([c,ps])=>L.polyline(ps,{color:col[c],weight:5,opacity:.95,interactive:false}))).addTo(M.map);
 }
 function style(id,on){const l=lines[id];if(!l)return;l.setStyle(on?{opacity:1,weight:4}:{opacity:.35,weight:2});if(on)l.bringToFront();}
 const inGR=r=>r.pin[0]>34.5&&r.pin[0]<42&&r.pin[1]>19&&r.pin[1]<29;
@@ -281,8 +322,17 @@ function render(){
       <h3>${esc(r.name)}</h3><div class="reg">${esc(r.region)}</div>
       <svg viewBox="0 0 84 84" aria-hidden="true">${shape(r.line,84,84,6,1.4)}</svg>
       <div class="stats"><span><b>${fmt(r.km)}</b> km</span>${r.gain?`<span><b>${fmt(r.gain)}</b> m ↑</span>`:`<span>χωρίς υψομετρικά</span>`}${r.emax?`<span>max <b>${fmt(r.emax)}</b> m</span>`:""}</div>
-      <div class="tags">${lv?`<span class="pill lv">${esc(r.level)}</span>`:""}${r.day?`<span class="pill">${esc(r.day)}</span>`:""}${r.org?`<span class="pill">${esc(r.org)}</span>`:""}${r.year?`<span class="pill">${r.year}</span>`:""}</div>
+      ${sbar(r.surf)}
+      <div class="tags">${r.surf&&r.surf.cat?`<span class="pill">${SCAT[r.surf.cat]}</span>`:""}${lv?`<span class="pill lv">${esc(r.level)}</span>`:""}${r.day?`<span class="pill">${esc(r.day)}</span>`:""}${r.org?`<span class="pill">${esc(r.org)}</span>`:""}${r.year?`<span class="pill">${r.year}</span>`:""}</div>
     </button>`}).join(""):`<p class="empty">Καμία διαδρομή δεν ταιριάζει. Χαλάρωσε κάποιο φίλτρο.</p>`;
+}
+function alts(r){
+  if(!r.alts||!r.alts.length)return"";
+  const list=[r.id,...r.alts].map(id=>R.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>a.km-b.km);
+  return `<div><h4>Εναλλακτικές της ίδιας ημέρας</h4><div class="alts">${list.map(x=>`<button class="alt" data-alt="${x.id}"${x.id===r.id?' aria-current="true" disabled style="border-color:var(--accent)"':""}>
+    ${x.level?`<span class="pill lv" style="${x._lv?`--lv:var(--${x._lv[1]})`:""}">${esc(x.level)}</span>`:`<span class="pill">${esc(x.name)}</span>`}
+    <span>${x.surf?`Χώμα ${x.surf.u}% · Άσφαλτος ${x.surf.p}%`:"Χωρίς στοιχεία οδοστρώματος"}${x.id===r.id?" <small>(αυτή)</small>":""}</span>
+    <small>${fmt(x.km)} km · ${fmt(x.gain)} m ↑</small></button>`).join("")}</div></div>`;
 }
 function open(id){
   const r=R.find(x=>x.id===id);if(!r)return;const lv=r._lv;
@@ -291,7 +341,9 @@ function open(id){
   <div class="kv"><div><b>${fmt(r.km)}</b><span>χιλιόμετρα</span></div><div><b>${fmt(r.gain)}</b><span>ανάβαση m</span></div><div><b>${fmt(r.emax)}</b><span>μέγ. υψόμετρο m</span></div></div>
   <div class="dl"><a class="btn" id="dlb" href="gpx/${r.id}.gpx" download="${esc(r.file)}">Λήψη GPX</a><a class="btn ghost" href="https://www.google.com/maps?q=${r.start[0]},${r.start[1]}" target="_blank" rel="noopener">Αφετηρία στο Maps</a></div>
   <div class="msg" id="dmsg">${esc(r.file)} · ${(r.size/1048576).toFixed(1)} MB</div>
-  <div><h4>Χάραξη</h4><div class="map"><svg viewBox="0 0 500 340" role="img" aria-label="Σχήμα διαδρομής, πράσινο η αφετηρία, κόκκινο ο τερματισμός">${shape(r.line,500,340,18,2.2)}</svg></div></div>
+  ${r.surf?`<div><h4>Οδόστρωμα${r.surf.cat?" · "+SCAT[r.surf.cat]:""}</h4>${sbar(r.surf)}${slegend(r.surf)}</div>`:""}
+  ${alts(r)}
+  <div><h4>Χάραξη${r.sline?" ανά οδόστρωμα":""}</h4><div class="map"><svg viewBox="0 0 500 340" role="img" aria-label="Σχήμα διαδρομής${r.sline?", γκρι η άσφαλτος, καφέ το χώμα":""}, πράσινο η αφετηρία, κόκκινο ο τερματισμός">${r.sline?sshape(r.sline,r.line,500,340,18,2.6):shape(r.line,500,340,18,2.2)}</svg></div></div>
   ${r.prof.length?`<div><h4>Υψομετρικό προφίλ</h4><div class="prof">${profile(r.prof)}</div></div>`:`<p class="msg">Το αρχείο δεν έχει υψομετρικά δεδομένα.</p>`}
   <dl>
     <dt>Επίπεδο</dt><dd>${lv?`<span class="pill lv" style="--lv:var(--${lv[1]})">${esc(r.level)}</span> ${esc(lv[0])}`:"Δεν αναφέρεται"}</dd>
@@ -306,12 +358,14 @@ function open(id){
   $("#sheet").classList.add("open");$("#scrim").classList.add("open");$("#cl").focus();
   $("#cl").onclick=close;
   $("#dlb").onclick=()=>count("download/"+r.id,r.name);
-  M&&M.setHl(r.id);
+  document.querySelectorAll("#sheetIn .alt[data-alt]").forEach(b=>b.onclick=()=>{open(b.dataset.alt);$("#sheet").scrollTop=0;});
+  M&&M.setHl(r.id);surfOverlay(r.id);
   try{history.replaceState(null,"","#"+r.id)}catch(e){}
 }
-function close(){$("#sheet").classList.remove("open");$("#scrim").classList.remove("open");try{history.replaceState(null,"",location.pathname)}catch(e){}}
+function close(){surfOverlay(null);$("#sheet").classList.remove("open");$("#scrim").classList.remove("open");try{history.replaceState(null,"",location.pathname)}catch(e){}}
 document.addEventListener("click",e=>{
   const t=e.target.closest(".tab");if(t){st.g=t.dataset.g;render();if(M){st.g?zoomTo(filtered()):M.fit();}return;}
+  const sfc=e.target.closest(".chip.sf");if(sfc){const k=sfc.dataset.s;st.sf.has(k)?st.sf.delete(k):st.sf.add(k);sfc.setAttribute("aria-pressed",st.sf.has(k));render();return;}
   const c=e.target.closest(".chip");if(c){const k=c.dataset.k;st.lv.has(k)?st.lv.delete(k):st.lv.add(k);c.setAttribute("aria-pressed",st.lv.has(k));render();return;}
   const cd=e.target.closest(".card");if(cd){open(cd.dataset.id);return;}
   if(e.target.id==="scrim")close();
