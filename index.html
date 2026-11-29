@@ -48,6 +48,8 @@ main{max-width:1280px;margin:0 auto;padding:16px 20px 60px;display:grid;grid-tem
 @media (max-width:820px){main{grid-template-columns:1fr}}
 aside{display:flex;flex-direction:column;gap:18px;align-self:start;position:sticky;top:64px}
 @media (max-width:820px){aside{position:static}}
+.ftog{display:none}
+@media (max-width:820px){.ftog{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:10px 12px;font:600 16px var(--display);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.ftog::after{content:" ▾"}aside.collapsed fieldset{display:none}aside:not(.collapsed) .ftog::after{content:" ▴"}}
 fieldset{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
 legend{font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 input[type=search],select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
@@ -142,7 +144,8 @@ h4{margin:0 0 6px;font:600 14px var(--display);letter-spacing:.08em;text-transfo
 </header>
 <nav class="groups" aria-label="Περιοχές"><div class="in" id="groups"></div></nav>
 <main>
-  <aside>
+  <aside id="filters" class="collapsed">
+    <button class="ftog" id="ftog" aria-expanded="false" aria-controls="filters">Φίλτρα</button>
     <fieldset><legend>Αναζήτηση</legend>
       <input type="search" id="q" placeholder="π.χ. Άγραφα, Όλυμπος, LEMPF">
     </fieldset>
@@ -314,6 +317,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="scrim")close();
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+$("#ftog").onclick=()=>{const a=$("#filters");a.classList.toggle("collapsed");$("#ftog").setAttribute("aria-expanded",!a.classList.contains("collapsed"));};
 $("#q").oninput=e=>{st.q=e.target.value;render()};
 $("#km").oninput=e=>{st.km=+e.target.value;$("#kmv").textContent=st.km>=600?"όλες":"έως "+st.km+" km";render()};
 $("#mtn").onchange=e=>{st.mtn=e.target.checked;render()};
