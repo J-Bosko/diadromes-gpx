@@ -148,6 +148,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,.card:focus-visibl
 .pill{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--muted)}
 .pill.lv{color:#fff;border-color:transparent;background:var(--lv)}
 .empty{color:var(--muted);padding:40px 0}
+/* route map in the detail view: left pane on wide screens, top of the sheet on phones */
+.dpane{position:fixed;top:0;left:0;bottom:0;right:min(560px,100%);z-index:2000;background:var(--sea);display:none}
+.dpane.open{display:block}
+#dmap{width:100%;height:100%;background:var(--sea)}
+.dmapin{height:280px;border-radius:8px;overflow:hidden;border:1px solid var(--line);flex:none}
+@media (min-width:900px){.dmapin{display:none}}
+@media (max-width:899px){.dpane{display:none!important}}
+.rtip{font:600 13px var(--body);width:max-content;max-width:320px;white-space:normal}
+.rtip small{display:block;font-weight:400;color:#555}
+.rtip ul{margin:4px 0 0;padding-left:16px;font-weight:400}
 /* detail sheet */
 .scrim{position:fixed;inset:0;background:#0007;display:none;z-index:2000}
 .scrim.open{display:block}
@@ -228,6 +238,7 @@ h4{margin:0 0 6px;font:600 14px var(--display);letter-spacing:.08em;text-transfo
 </main>
 <p class="note">Ανώνυμα στατιστικά επισκέψεων (GoatCounter), χωρίς cookies. Χάρτες © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="https://opentopomap.org">OpenTopoMap</a>.</p>
 <div class="scrim" id="scrim"></div>
+<div class="dpane" id="dpane" aria-label="Χάρτης της διαδρομής"><div id="dmap"></div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="in" id="sheetIn"></div></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -241,6 +252,7 @@ function lvOf(r){const l=r.level||"";if(!l)return null;
   return LV[0];}
 let LANG=(()=>{try{const v=localStorage.getItem("lang");if(v)return v;}catch(e){}return /^el/i.test(navigator.language||"el")?"el":"en";})();
 const LOC=LANG==="en"?"en-GB":"el-GR";
+const T=(el,en)=>LANG==="en"?en:el;
 const fmt=n=>n==null?"–":Math.round(n).toLocaleString(LOC);
 // ---- English: translate Greek text on the page through i18n-en.json
 let EN=null;
@@ -364,8 +376,10 @@ function initMap(){
   const lineLayer=L.layerGroup().addTo(map);
   const cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:45,spiderfyOnMaxZoom:true,
     iconCreateFunction:c=>{const n=c.getChildCount(),z=n<10?32:n<30?38:44;return L.divIcon({html:`<div class="cl" style="width:${z}px;height:${z}px">${n}</div>`,className:"",iconSize:[z,z]});}}).addTo(map);
-  cluster.on("clustermouseover",e=>{const ids=e.layer.getAllChildMarkers().map(m=>m.rid);if(ids.length<=10)ids.forEach(id=>style(id,true));});
-  cluster.on("clustermouseout",()=>Object.keys(lines).forEach(id=>style(id,id===hlId)));
+  cluster.on("clustermouseover",e=>{const ids=e.layer.getAllChildMarkers().map(m=>m.rid);if(ids.length<=10)ids.forEach(id=>style(id,true));
+    const rs=ids.map(id=>R.find(x=>x.id===id)).filter(Boolean),more=rs.length-12;
+    e.layer.bindTooltip(`<div class="rtip">${rs.length} ${T("διαδρομές","routes")} · ${T("πάτα για zoom","click to zoom")}<ul>${rs.slice(0,12).map(r=>`<li><span>${esc(r.title)}</span> <small style="display:inline">${fmt(r.km)} km</small></li>`).join("")}</ul>${more>0?`<small>+${more} ${T("ακόμα","more")}</small>`:""}</div>`,{direction:"top",offset:[0,-14]}).openTooltip();});
+  cluster.on("clustermouseout",e=>{Object.keys(lines).forEach(id=>style(id,id===hlId));e.layer.closeTooltip();});
   M={map,lineLayer,cluster,fit:()=>map.fitBounds(GR,{padding:[10,10]}),setHl:id=>{const old=hlId;hlId=id;if(old)style(old,false);if(id)style(id,true);}};
 }
 let sLayer=null;
@@ -384,6 +398,12 @@ function drawRoutes(list){
   for(const r of list){if(!inGR(r))continue;
     const col=r._lv?LVHEX[r._lv[1]]:"#5d6b64";
     lines[r.id]=L.polyline(r.line,{color:col,opacity:.35,weight:2,interactive:false}).addTo(M.lineLayer);
+    // wide invisible line on top, so hovering near the route is enough
+    const hitL=L.polyline(r.line,{color:"#000",opacity:0,weight:16,bubblingMouseEvents:false}).addTo(M.lineLayer);
+    hitL.bindTooltip(`<div class="rtip"><span>${esc(r.title)}</span><small>${fmt(r.km)} km${r.gain?` · ${fmt(r.gain)} m ↑`:""}</small><small>${T("Πάτα για να ανοίξει","Click to open")}</small></div>`,{sticky:true,direction:"top",offset:[0,-10]});
+    hitL.on("mouseover",()=>{style(r.id,true);hitL.getElement()&&(hitL.getElement().style.cursor="pointer");});
+    hitL.on("mouseout",()=>style(r.id,r.id===hlId));
+    hitL.on("click",()=>{M.setHl(r.id);open(r.id);});
     const m=L.marker(r.pin,{icon:L.divIcon({html:`<div class="mk" style="background:${col}"></div>`,className:"",iconSize:[16,16]}),title:r.title,keyboard:true});
     m.rid=r.id;m.bindTooltip(`${esc(r.title)} · ${fmt(r.km)} km`,{direction:"top",offset:[0,-8]});
     m.on("click",()=>{M.setHl(r.id);open(r.id);});m.on("mouseover",()=>style(r.id,true));m.on("mouseout",()=>style(r.id,r.id===hlId));
@@ -425,13 +445,43 @@ function alts(r){
     <small>${fmt(x.km)} km${x.gain?` · ${fmt(x.gain)} m ↑`:""}</small></button>`).join("")}</div></div>`;
 }
 let PROF=null,hoverMk=null,DCACHE={};
+let DM=null;
+function routeMap(r){
+  if(!window.L)return;
+  const wide=matchMedia("(min-width:900px)").matches,el=$("#dmap"),host=wide?$("#dpane"):$("#dmapin");
+  if(!host)return;if(el.parentNode!==host)host.appendChild(el);
+  if(wide)$("#dpane").classList.add("open");
+  if(!DM){
+    const topo=L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",{maxZoom:17,attribution:'© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)'});
+    const osm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+    const map=L.map(el,{layers:[topo],zoomSnap:.25,dragging:!L.Browser.mobile||wide,tap:false});
+    L.control.layers({"Τοπογραφικός":topo,"Οδικός":osm},null,{position:"topright"}).addTo(map);
+    DM={map,layer:L.layerGroup().addTo(map)};
+  }
+  DM.layer.clearLayers();if(hoverMk){hoverMk.remove();hoverMk=null;}
+  const css=getComputedStyle(document.documentElement),cv=n=>css.getPropertyValue(n).trim();
+  const segs=(r.line||[]).filter(s=>s.length);if(!segs.length)return;
+  let shown;
+  if(r.sline){const col={P:cv("--paved"),U:cv("--dirt"),"?":cv("--unk")};
+    L.polyline(segs,{color:"#fff",weight:8,opacity:.8,interactive:false}).addTo(DM.layer);
+    r.sline.forEach(([c,ps])=>L.polyline(ps,{color:col[c],weight:5,opacity:1,interactive:false}).addTo(DM.layer));
+    shown=L.polyline(segs,{opacity:0,weight:1}).addTo(DM.layer);}
+  else{L.polyline(segs,{color:"#fff",weight:8,opacity:.8,interactive:false}).addTo(DM.layer);
+    shown=L.polyline(segs,{color:r._lv?LVHEX[r._lv[1]]:cv("--accent"),weight:5,opacity:1,interactive:false}).addTo(DM.layer);}
+  const a=segs[0][0],b=segs[segs.length-1].slice(-1)[0];
+  L.circleMarker(a,{radius:8,color:"#fff",weight:3,fillColor:cv("--soft"),fillOpacity:1}).bindTooltip(T("Αφετηρία","Start")).addTo(DM.layer);
+  L.circleMarker(b,{radius:8,color:"#fff",weight:3,fillColor:cv("--xtr"),fillOpacity:1}).bindTooltip(T("Τερματισμός","Finish")).addTo(DM.layer);
+  setTimeout(()=>{DM.map.invalidateSize();DM.map.fitBounds(shown.getBounds(),{padding:[30,30]});},60);
+}
 async function detail(id){if(!DCACHE[id]){const res=await fetch("d/"+id+".json");DCACHE[id]=await res.json();}return DCACHE[id];}
 const UA=navigator.userAgent||"",isAndroid=/Android/i.test(UA),isIOS=/iPhone|iPad|iPod/i.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1),isTouch=isAndroid||isIOS;
 async function open(id){
   const base=R.find(x=>x.id===id);if(!base)return;
   let D={};try{D=await detail(id)}catch(e){}
   const r={...base,...D,prof:D.prof||[]};const lv=r._lv;
+  const dm=$("#dmap");if(dm&&dm.parentNode!==$("#dpane"))$("#dpane").appendChild(dm);
   $("#sheetIn").innerHTML=`<button class="close" id="cl">Κλείσιμο ✕</button>
+  ${matchMedia("(min-width:900px)").matches?"":`<div class="dmapin" id="dmapin"></div>`}
   <div><h2 id="dt">${esc(EV[r.event]?EV[r.event].title:r.title)}</h2>${r.variant?`<p class="variant">${esc(r.variant)}</p>`:""}<p class="sub">${esc(r.region)}${r.region===r.group?"":" · "+esc(r.group)}</p></div>
   <div class="kv"><div><b>${fmt(r.km)}</b><span>χιλιόμετρα</span></div><div><b>${fmt(r.gain)}</b><span>ανάβαση m</span></div><div><b>${fmt(r.emax)}</b><span>μέγ. υψόμετρο m</span></div></div>
   <div class="dl"><a class="btn" id="dlb" href="gpx/${r.id}.gpx" download="${esc(r.file)}">Λήψη GPX</a>${isAndroid?`<a class="btn ghost" id="appb" href="intent://${location.host}${location.pathname.replace(/[^/]*$/,"")}gpx/${r.id}.gpx#Intent;scheme=https;action=android.intent.action.VIEW;type=application/gpx+xml;S.browser_fallback_url=${encodeURIComponent(location.origin+location.pathname.replace(/[^/]*$/,"")+"gpx/"+r.id+".gpx")};end">Άνοιγμα σε εφαρμογή</a>`:""}<button class="btn ghost" id="shb">Κοινοποίηση</button><a class="btn ghost" href="https://www.google.com/maps?q=${r.start[0]},${r.start[1]}" target="_blank" rel="noopener">Αφετηρία στο Maps</a></div>
@@ -454,6 +504,7 @@ async function open(id){
   $("#dlb").onclick=()=>count("download/"+r.id,r.title);
   document.querySelectorAll("#sheetIn .alt[data-alt]").forEach(b=>b.onclick=()=>{open(b.dataset.alt);$("#sheet").scrollTop=0;});
   M&&M.setHl(r.id);surfOverlay(r.id,r.sline);
+  try{routeMap(r)}catch(e){}
   // share link (7)
   $("#shb").onclick=async()=>{const url=location.origin+location.pathname+"#"+r.id,m=$("#dmsg");count("share/"+r.id,r.title);
     try{if(isTouch&&navigator.share){await navigator.share({title:r.title,text:r.title+" · "+fmt(r.km)+" km",url});return;}}catch(e){if(e&&e.name==="AbortError")return;}
@@ -470,11 +521,11 @@ async function open(id){
       $("#phl").setAttribute("x1",X);$("#phl").setAttribute("x2",X);$("#phl").setAttribute("opacity",.5);$("#phc").setAttribute("cx",X);$("#phc").setAttribute("cy",Y);$("#phc").setAttribute("opacity",1);
       $("#pinfo").innerHTML=`<span>Χιλιόμετρο <b>${q[0].toLocaleString(LOC,{maximumFractionDigits:1})}</b> από ${fmt(P.xm)}</span><span>Υψόμετρο <b>${fmt(q[1])} m</b></span>`;
       const s=SP(c);dot.setAttribute("cx",s[0]);dot.setAttribute("cy",s[1]);dot.style.opacity=1;
-      if(M){if(!hoverMk)hoverMk=L.circleMarker(c,{radius:8,color:"#fff",weight:3,fillColor:"#1f6f63",fillOpacity:1,interactive:false}).addTo(M.map);else hoverMk.setLatLng(c).addTo(M.map);}};
+      const hm=DM?DM.map:M&&M.map;if(hm){if(!hoverMk)hoverMk=L.circleMarker(c,{radius:8,color:"#fff",weight:3,fillColor:"#1f6f63",fillOpacity:1,interactive:false}).addTo(hm);else hoverMk.setLatLng(c).addTo(hm);}};
     hit.addEventListener("pointermove",show);hit.addEventListener("pointerdown",e=>{hit.setPointerCapture(e.pointerId);show(e);});}
   try{history.replaceState(null,"","#"+r.id)}catch(e){}
 }
-function close(){surfOverlay(null);if(hoverMk){hoverMk.remove();}$("#sheet").classList.remove("open");$("#scrim").classList.remove("open");try{history.replaceState(null,"",location.pathname)}catch(e){}}
+function close(){surfOverlay(null);if(hoverMk){hoverMk.remove();hoverMk=null;}$("#dpane").classList.remove("open");$("#sheet").classList.remove("open");$("#scrim").classList.remove("open");try{history.replaceState(null,"",location.pathname)}catch(e){}}
 document.addEventListener("click",e=>{
   const t=e.target.closest(".tab");if(t){st.g=t.dataset.g;render();if(M){st.g?zoomTo(filtered()):M.fit();}return;}
   const sfc=e.target.closest(".chip.sf");if(sfc){const k=sfc.dataset.s;st.sf.has(k)?st.sf.delete(k):st.sf.add(k);sfc.setAttribute("aria-pressed",st.sf.has(k));render();return;}

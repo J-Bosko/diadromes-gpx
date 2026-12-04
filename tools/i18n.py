@@ -36,7 +36,7 @@ UI = {
  "διαδρομές": "routes", "εκδηλώσεις": "events", "Δεν φόρτωσαν οι διαδρομές. Ανανέωσε τη σελίδα.": "The routes did not load. Refresh the page.",
  "Κύριο μενού": "Main menu", "Μεγέθυνση": "Zoom in", "Σμίκρυνση": "Zoom out",
  "Δεν άνοιξε. Κατέβασε το GPX και άνοιξέ το από τις Λήψεις.": "It did not open. Download the GPX and open it from Downloads.",
- "χωρίς υψομετρικά": "no elevation data",
+ "χωρίς υψομετρικά": "no elevation data", "Χάρτης της διαδρομής": "Route map",
 }
 
 # place names and words used in titles, regions and variants
