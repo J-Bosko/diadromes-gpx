@@ -64,6 +64,7 @@ W = {
  "με e-bike":"by e-bike","Φράμε τα βουνά":"Frame ta vouna","5 Έθνες":"5 Nations","Λίμνες Ορεινής Κορινθίας":"Lakes of Mountainous Corinthia",
  "TET Ελλάδα":"TET Greece","Ορεινή Κορινθία / Αρκαδία":"Mountainous Corinthia / Arcadia",
  "50/50 άσφαλτος-χώμα":"50/50 paved-unpaved",
+ "Ταΰγετος":"Taygetus","Μάνη":"Mani","Πάρνωνας":"Parnon","Σπάρτη":"Sparta",
  "Στερεά Ελλάδα – Βουνά":"Central Greece – Mountains","Θεσσαλία & Βόρεια Ελλάδα":"Thessaly & Northern Greece","Μεγάλα ταξίδια":"Long trips","Νησιά":"Islands","Ήπειρος – Πίνδος":"Epirus – Pindus","Χώμα & άσφαλτος":"Paved & unpaved",
 }
 WK = sorted(W, key=len, reverse=True)

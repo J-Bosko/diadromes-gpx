@@ -66,6 +66,7 @@ EV = {
  'ymittos':       ('Υμηττός', ['r137','r134','r136','r135']),
  'karpenisi':     ('Αθανάσιος Διάκος – Καρπενήσι', ['r138']),
  'nafplio-2026':  ('Ναύπλιο 2026', ['r140','r139','r142','r141']),
+ 'taigetos-2024': ('Ταΰγετος – Μάνη – Πάρνωνας 2024', ['r144','r143']),
 }
 # variant label per route (shown after day); default = level
 VAR = {
